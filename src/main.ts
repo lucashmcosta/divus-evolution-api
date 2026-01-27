@@ -136,9 +136,16 @@ async function bootstrap() {
   const httpServer = configService.get<HttpServer>('SERVER');
 
   ServerUP.app = app;
+
+  // Validate server type and default to 'http' if invalid
+  if (httpServer.TYPE !== 'http' && httpServer.TYPE !== 'https') {
+    logger.warn(`Invalid SERVER_TYPE '${httpServer.TYPE}' — defaulting to HTTP.`);
+    httpServer.TYPE = 'http';
+  }
+
   let server = ServerUP[httpServer.TYPE];
 
-  if (server === null) {
+  if (!server) {
     logger.warn('SSL cert load failed — falling back to HTTP.');
     logger.info("Ensure 'SSL_CONF_PRIVKEY' and 'SSL_CONF_FULLCHAIN' env vars point to valid certificate files.");
 
