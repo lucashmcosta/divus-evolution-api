@@ -10,5 +10,5 @@ ENV NODE_ENV=production
 # Expor porta (Railway usa PORT automaticamente)
 EXPOSE 8080
 
-# Comando de inicialização
-CMD ["node", "./dist/main.js"]
+# Comando de inicialização - Executa migrations antes de iniciar
+CMD ["sh", "-c", "npx prisma migrate deploy && node ./dist/main.js"]
