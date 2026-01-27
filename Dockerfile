@@ -10,5 +10,8 @@ ENV NODE_ENV=production
 # Expor porta (Railway usa PORT automaticamente)
 EXPOSE 8080
 
+# Sobrescrever o entrypoint da imagem base
+ENTRYPOINT []
+
 # Comando de inicialização - Executa migrations antes de iniciar
-CMD ["sh", "-c", "echo '🔄 Starting Prisma migrations...' && npx prisma migrate deploy && echo '✅ Migrations completed!' && echo '🚀 Starting Evolution API...' && node ./dist/main.js"]
+CMD ["sh", "-c", "echo '[MIGRATIONS] Starting...' && npx prisma migrate deploy && echo '[MIGRATIONS] Done!' && echo '[API] Starting Evolution API...' && node ./dist/main.js"]
