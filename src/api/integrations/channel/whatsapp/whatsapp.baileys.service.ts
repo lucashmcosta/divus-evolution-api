@@ -2286,12 +2286,40 @@ export class BaileysStartupService extends ChannelStartupService {
     );
   }
 
+  private async waitForConnectionOpen(timeoutMs = 10000): Promise<boolean> {
+    if (this.stateConnection.state === 'open') return true;
+    if (this.stateConnection.state !== 'connecting') return false;
+
+    this.logger.verbose(`Connection is reconnecting, waiting up to ${timeoutMs}ms...`);
+
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      await delay(1000);
+      if (this.stateConnection.state === 'open') {
+        this.logger.verbose('Connection restored successfully');
+        return true;
+      }
+      if (this.stateConnection.state === 'close') return false;
+    }
+    return false;
+  }
+
   private async sendMessageWithTyping<T = proto.IMessage>(
     number: string,
     message: T,
     options?: Options,
     isIntegration = false,
   ) {
+    if (this.stateConnection.state !== 'open') {
+      const reconnected = await this.waitForConnectionOpen(10000);
+      if (!reconnected) {
+        this.logger.error(`Cannot send message: WhatsApp connection is ${this.stateConnection.state}`);
+        throw new BadRequestException(
+          `Unable to send message: WhatsApp connection is ${this.stateConnection.state}. Please check the instance connection.`,
+        );
+      }
+    }
+
     const isWA = (await this.whatsappNumber({ numbers: [number] }))?.shift();
 
     if (!isWA.exists && !isJidGroup(isWA.jid) && !isWA.jid.includes('@broadcast')) {
@@ -2557,6 +2585,14 @@ export class BaileysStartupService extends ChannelStartupService {
       return messageRaw;
     } catch (error) {
       this.logger.error(error);
+
+      if (error?.isBoom && error?.output?.payload?.message === 'Connection Closed') {
+        this.logger.error('Message sending failed: WhatsApp connection is closed');
+        throw new BadRequestException(
+          'Message sending failed: WhatsApp connection is closed. The instance may need to be reconnected.',
+        );
+      }
+
       throw new BadRequestException(error.toString());
     }
   }
